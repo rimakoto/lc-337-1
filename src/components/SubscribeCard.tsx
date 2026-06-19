@@ -13,6 +13,7 @@ export default function SubscribeCard({ onSubscribe }: SubscribeCardProps) {
   const [isShaking, setIsShaking] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [mounted, setMounted] = useState(false);
+  const [isTransitioning, setIsTransitioning] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -20,6 +21,8 @@ export default function SubscribeCard({ onSubscribe }: SubscribeCardProps) {
   }, []);
 
   const handleSubscribe = () => {
+    if (isFlipped || isTransitioning) return;
+
     const trimmedEmail = email.trim();
 
     if (!trimmedEmail) {
@@ -40,10 +43,14 @@ export default function SubscribeCard({ onSubscribe }: SubscribeCardProps) {
       return;
     }
 
+    setIsTransitioning(true);
     addSubscription(trimmedEmail);
     setErrorMsg("");
     setIsFlipped(true);
     onSubscribe();
+    setTimeout(() => {
+      setIsTransitioning(false);
+    }, 700);
   };
 
   const triggerShake = () => {
@@ -55,15 +62,22 @@ export default function SubscribeCard({ onSubscribe }: SubscribeCardProps) {
   };
 
   const handleFlipBack = () => {
+    if (isTransitioning) return;
+
+    setIsTransitioning(true);
     setIsFlipped(false);
     setEmail("");
+    setErrorMsg("");
     setTimeout(() => {
       inputRef.current?.focus();
     }, 400);
+    setTimeout(() => {
+      setIsTransitioning(false);
+    }, 700);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter") {
+    if (e.key === "Enter" && !isFlipped && !isTransitioning) {
       handleSubscribe();
     }
   };
@@ -123,8 +137,10 @@ export default function SubscribeCard({ onSubscribe }: SubscribeCardProps) {
               </div>
 
               <button
+                type="button"
                 onClick={handleSubscribe}
-                className="btn-primary w-full py-4 bg-forest-900 text-gold-400 rounded-xl font-semibold text-lg shadow-button hover:shadow-button-hover flex items-center justify-center gap-2"
+                disabled={isTransitioning}
+                className="btn-primary w-full py-4 bg-forest-900 text-gold-400 rounded-xl font-semibold text-lg shadow-button hover:shadow-button-hover flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
               >
                 <span>订阅</span>
                 <Sparkles className="w-5 h-5" strokeWidth={1.5} />
@@ -167,8 +183,10 @@ export default function SubscribeCard({ onSubscribe }: SubscribeCardProps) {
             <div className="flex-1" />
 
             <button
+              type="button"
               onClick={handleFlipBack}
-              className="relative z-10 btn-primary w-full py-3.5 bg-forest-800 text-forest-100 rounded-xl font-medium border border-forest-700 hover:bg-forest-700 flex items-center justify-center gap-2"
+              disabled={isTransitioning}
+              className="relative z-10 btn-primary w-full py-3.5 bg-forest-800 text-forest-100 rounded-xl font-medium border border-forest-700 hover:bg-forest-700 flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
             >
               <ArrowLeft className="w-5 h-5" strokeWidth={1.5} />
               <span>再订阅一个</span>
